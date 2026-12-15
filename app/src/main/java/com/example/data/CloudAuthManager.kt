@@ -1,5 +1,6 @@
 package com.example.data
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -38,6 +39,7 @@ class CloudAuthManager(private val context: Context) {
     private fun isFirebaseConfigured(): Boolean =
         FirebaseApp.getApps(context).isNotEmpty()
 
+    @SuppressLint("DiscouragedApi")
     private fun resolveDefaultWebClientId(): String? {
         val resId = context.resources.getIdentifier(
             "default_web_client_id",

@@ -149,8 +149,8 @@ GitHub's Push/Export omits `debug.keystore.base64` and `app/google-services.json
 - `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`: Optional `.jks` keystore (`keyAlias = upload`) to also build `RecStudio-<tag>-release.apk`
 
 ### গিটহাব থেকে APK রিলিজ করার নিয়ম
-1. কোড GitHub রিপোজিটরিতে push করুন।
-2. **ট্যাগ দিয়ে রিলিজ করতে:** `git tag v1.0.0 && git push origin v1.0.0` রান করুন।
-3. **ম্যানুয়ালি রিলিজ করতে:** GitHub-এর **Actions → Release Android APK → Run workflow** বাটনে ক্লিক করে ভার্সন ট্যাগ দিয়ে রান করুন।
-4. বিল্ড শেষ হলে রিপোজিটরির **Releases** সেকশন থেকে সরাসরি `RecStudio-v1.0.0.apk` ডাউনলোড করা যাবে।
+1. AI Studio থেকে **Push to GitHub** করুন অথবা `main` ব্রাঞ্চে কোড পুশ করুন।
+2. কোড পুশ হলেই GitHub Actions স্বয়ংক্রিয়ভাবে APK বিল্ড করে রিপোজিটরির **Releases** সেকশনে পাবলিশ করে দেবে।
+3. নির্দিষ্ট ভার্সন ট্যাগে রিলিজ করতে চাইলে `git tag v1.0.0 && git push origin v1.0.0` রান করুন অথবা **Actions → Release Android APK → Run workflow** থেকে রান করুন।
+4. বিল্ড শেষ হলে রিপোজিটরির **Releases** পেজ (অথবা Actions রান পেজের **Artifacts**) থেকে APK ডাউনলোড করা যাবে।
 5. *(ঐচ্ছিক)* রিলিজ APK-তে Firebase Cloud Backup সক্রিয় রাখতে চাইলে GitHub **Settings → Secrets → Actions**-এ `GOOGLE_SERVICES_JSON` ও `DEBUG_KEYSTORE_BASE64` যোগ করুন।
