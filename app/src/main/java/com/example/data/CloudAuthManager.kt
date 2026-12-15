@@ -9,12 +9,12 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
-import com.example.R
 import com.example.model.CloudUser
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
@@ -35,6 +35,19 @@ sealed interface CloudAuthResult {
 
 class CloudAuthManager(private val context: Context) {
 
+    private fun isFirebaseConfigured(): Boolean =
+        FirebaseApp.getApps(context).isNotEmpty()
+
+    private fun resolveDefaultWebClientId(): String? {
+        val resId = context.resources.getIdentifier(
+            "default_web_client_id",
+            "string",
+            context.packageName
+        )
+        if (resId == 0) return null
+        return context.getString(resId).takeIf { it.isNotBlank() }
+    }
+
     private val auth: FirebaseAuth
         get() = Firebase.auth
 
@@ -43,9 +56,14 @@ class CloudAuthManager(private val context: Context) {
     }
 
     val currentUser: CloudUser?
-        get() = auth.currentUser?.toCloudUser()
+        get() = if (isFirebaseConfigured()) auth.currentUser?.toCloudUser() else null
 
     val authStateFlow: Flow<CloudUser?> = callbackFlow {
+        if (!isFirebaseConfigured()) {
+            trySend(null)
+            awaitClose { }
+            return@callbackFlow
+        }
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             trySend(firebaseAuth.currentUser?.toCloudUser())
         }
@@ -57,13 +75,16 @@ class CloudAuthManager(private val context: Context) {
     }
 
     suspend fun signInInteractive(uiContext: Context): CloudAuthResult {
+        if (!isFirebaseConfigured()) {
+            return CloudAuthResult.Failure("Firebase is not configured in this build")
+        }
+        val webClientId = resolveDefaultWebClientId()
+            ?: return CloudAuthResult.Failure("Google Sign-In client ID is missing in this build")
         val activity = uiContext.findActivity()
             ?: return CloudAuthResult.Failure("Unable to resolve active window for Google Sign-In")
 
         return try {
-            val option = GetSignInWithGoogleOption.Builder(
-                context.getString(R.string.default_web_client_id)
-            ).build()
+            val option = GetSignInWithGoogleOption.Builder(webClientId).build()
 
             val request = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
@@ -86,13 +107,15 @@ class CloudAuthManager(private val context: Context) {
     }
 
     suspend fun trySilentSignIn(uiContext: Context) {
+        if (!isFirebaseConfigured()) return
         if (auth.currentUser != null) return
+        val webClientId = resolveDefaultWebClientId() ?: return
         val activity = uiContext.findActivity() ?: return
 
         try {
             val googleIdOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(true)
-                .setServerClientId(context.getString(R.string.default_web_client_id))
+                .setServerClientId(webClientId)
                 .setAutoSelectEnabled(true)
                 .build()
 
@@ -117,7 +140,9 @@ class CloudAuthManager(private val context: Context) {
             runCatching {
                 credentialManager.clearCredentialState(ClearCredentialStateRequest())
             }
-            auth.signOut()
+            if (isFirebaseConfigured()) {
+                auth.signOut()
+            }
         }
     }
 

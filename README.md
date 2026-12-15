@@ -142,14 +142,15 @@ GitHub Actions will automatically build the APK, generate `SHA256SUMS.txt`, and 
 2. Select **Release Android APK** from the left sidebar.
 3. Click **Run workflow**, enter a release tag (e.g. `v1.0.0`), keep **Publish GitHub Release with APK** checked, and click **Run workflow**.
 
-### Optional: Signed Play Store / Release Keystore
-By default, the workflow restores `debug.keystore` from `debug.keystore.base64` so Firebase Google Sign-In works out of the box. To also build a production release APK (`RecStudio-<tag>-release.apk`), add these GitHub repository secrets (**Settings → Secrets and variables → Actions**):
-- `RELEASE_KEYSTORE_BASE64`: Base64-encoded `.jks` keystore (`base64 -w 0 my-upload-key.jks`) with key alias `upload`
-- `STORE_PASSWORD`: Keystore password
-- `KEY_PASSWORD`: Key password
+### Optional Secrets (Firebase Cloud Backup & Custom Signing)
+GitHub's Push/Export omits `debug.keystore.base64` and `app/google-services.json`. By default, the workflow automatically generates a fresh `debug.keystore` so the APK builds cleanly right away. To also enable **Firebase Cloud Backup & Google Sign-In** or **Play Store Release Signing** in your GitHub-built APK, add these repository secrets (**Settings → Secrets and variables → Actions**):
+- `GOOGLE_SERVICES_JSON` (or `GOOGLE_SERVICES_JSON_BASE64`): Contents of `app/google-services.json` (enables Cloud Backup & Sign-In)
+- `DEBUG_KEYSTORE_BASE64`: Contents of `debug.keystore.base64` (matches the SHA-1 fingerprint registered in Firebase)
+- `RELEASE_KEYSTORE_BASE64`, `STORE_PASSWORD`, `KEY_PASSWORD`: Optional `.jks` keystore (`keyAlias = upload`) to also build `RecStudio-<tag>-release.apk`
 
 ### গিটহাব থেকে APK রিলিজ করার নিয়ম
 1. কোড GitHub রিপোজিটরিতে push করুন।
 2. **ট্যাগ দিয়ে রিলিজ করতে:** `git tag v1.0.0 && git push origin v1.0.0` রান করুন।
 3. **ম্যানুয়ালি রিলিজ করতে:** GitHub-এর **Actions → Release Android APK → Run workflow** বাটনে ক্লিক করে ভার্সন ট্যাগ দিয়ে রান করুন।
 4. বিল্ড শেষ হলে রিপোজিটরির **Releases** সেকশন থেকে সরাসরি `RecStudio-v1.0.0.apk` ডাউনলোড করা যাবে।
+5. *(ঐচ্ছিক)* রিলিজ APK-তে Firebase Cloud Backup সক্রিয় রাখতে চাইলে GitHub **Settings → Secrets → Actions**-এ `GOOGLE_SERVICES_JSON` ও `DEBUG_KEYSTORE_BASE64` যোগ করুন।
