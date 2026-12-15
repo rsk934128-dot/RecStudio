@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "VideoBackupRecord": {
+      "title": "VideoBackupRecord",
+      "description": "Metadata and sync state for a screen recording backed up to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the recording owner"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "MP4 file display name"
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Recording duration in milliseconds"
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "description": "Original MP4 file size in bytes (max 12 MB)"
+        },
+        "width": {
+          "type": "integer",
+          "description": "Video frame width in pixels"
+        },
+        "height": {
+          "type": "integer",
+          "description": "Video frame height in pixels"
+        },
+        "dateAddedSec": {
+          "type": "integer",
+          "description": "Original capture epoch timestamp in seconds"
+        },
+        "chunkCount": {
+          "type": "integer",
+          "description": "Number of Base64 binary chunks stored in subcollection"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["uploading", "ready"],
+          "description": "Upload completeness state"
+        },
+        "thumbnailBase64": {
+          "type": "string",
+          "description": "Compact JPEG preview encoded as Base64"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when backup was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when backup was last updated"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "durationMs",
+        "sizeBytes",
+        "width",
+        "height",
+        "dateAddedSec",
+        "chunkCount",
+        "status",
+        "thumbnailBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoBackupChunk": {
+      "title": "VideoBackupChunk",
+      "description": "Ordered Base64-encoded binary slice of a backed-up MP4 screen recording",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the chunk owner"
+        },
+        "chunkIndex": {
+          "type": "integer",
+          "description": "Zero-based sequential chunk order"
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64-encoded slice of MP4 bytes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when chunk was uploaded"
+        }
+      },
+      "required": ["userId", "chunkIndex", "data", "createdAt"]
+    }
+  },
+  "auth": {
+    "providers": ["google.com"]
+  },
+  "firestore": {
+    "/users/{userId}/backups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/VideoBackupRecord"
+      },
+      "description": "User-scoped backed-up screen recording metadata documents"
+    },
+    "/users/{userId}/backups/{backupId}/chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/VideoBackupChunk"
+      },
+      "description": "Ordered binary MP4 slices belonging to a backed-up recording"
+    }
+  }
+}

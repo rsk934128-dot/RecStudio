@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">RecStudio</string>
+    <string name="notification_channel_name">Screen Recording</string>
+    <string name="notification_channel_description">Shows ongoing screen recording status and quick controls</string>
+    <string name="notification_recording_title">RecStudio • Recording</string>
+    <string name="notification_paused_title">RecStudio • Paused</string>
+    <string name="notification_countdown_title">RecStudio • Starting soon</string>
+    <string name="notification_action_pause">Pause</string>
+    <string name="notification_action_resume">Resume</string>
+    <string name="notification_action_stop">Stop</string>
+    <string name="notification_watermarking_text">Applying watermark...</string>
+</resources>

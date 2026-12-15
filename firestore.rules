@@ -1,0 +1,132 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function validBackupRecord(data, userId) {
+      return data.userId is string
+        && data.userId == userId
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 160
+        && data.durationMs is int
+        && data.durationMs >= 0
+        && data.durationMs <= 86400000
+        && data.sizeBytes is int
+        && data.sizeBytes > 0
+        && data.sizeBytes <= 12582912
+        && data.width is int
+        && data.width >= 0
+        && data.width <= 8192
+        && data.height is int
+        && data.height >= 0
+        && data.height <= 8192
+        && data.dateAddedSec is int
+        && data.dateAddedSec >= 0
+        && data.chunkCount is int
+        && data.chunkCount >= 1
+        && data.chunkCount <= 32
+        && data.status in ['uploading', 'ready']
+        && data.thumbnailBase64 is string
+        && data.thumbnailBase64.size() <= 140000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function validBackupChunk(data, userId) {
+      return data.userId is string
+        && data.userId == userId
+        && data.chunkIndex is int
+        && data.chunkIndex >= 0
+        && data.chunkIndex <= 31
+        && data.data is string
+        && data.data.size() > 0
+        && data.data.size() <= 650000
+        && data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collections
+    // ===============================================================
+    match /users/{userId}/backups/{backupId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId)
+        && hasRequiredFields([
+          'userId', 'displayName', 'durationMs', 'sizeBytes',
+          'width', 'height', 'dateAddedSec', 'chunkCount',
+          'status', 'thumbnailBase64', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'userId', 'displayName', 'durationMs', 'sizeBytes',
+          'width', 'height', 'dateAddedSec', 'chunkCount',
+          'status', 'thumbnailBase64', 'createdAt', 'updatedAt'
+        ])
+        && validBackupRecord(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && hasRequiredFields([
+          'userId', 'displayName', 'durationMs', 'sizeBytes',
+          'width', 'height', 'dateAddedSec', 'chunkCount',
+          'status', 'thumbnailBase64', 'createdAt', 'updatedAt'
+        ])
+        && hasOnlyAllowedFields([
+          'userId', 'displayName', 'durationMs', 'sizeBytes',
+          'width', 'height', 'dateAddedSec', 'chunkCount',
+          'status', 'thumbnailBase64', 'createdAt', 'updatedAt'
+        ])
+        && validBackupRecord(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(userId);
+
+      match /chunks/{chunkId} {
+        allow read: if isOwner(userId);
+
+        allow create: if isOwner(userId)
+          && hasRequiredFields(['userId', 'chunkIndex', 'data', 'createdAt'])
+          && hasOnlyAllowedFields(['userId', 'chunkIndex', 'data', 'createdAt'])
+          && validBackupChunk(request.resource.data, userId)
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isOwner(userId)
+          && hasRequiredFields(['userId', 'chunkIndex', 'data', 'createdAt'])
+          && hasOnlyAllowedFields(['userId', 'chunkIndex', 'data', 'createdAt'])
+          && validBackupChunk(request.resource.data, userId)
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.createdAt == resource.data.createdAt;
+
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

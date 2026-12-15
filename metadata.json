@@ -1,0 +1,6 @@
+{
+  "name": "RecStudio",
+  "description": "A sleek mobile screen recorder with studio quality presets, live pause/resume notification controls, and an integrated video library player.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
